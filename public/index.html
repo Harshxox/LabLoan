@@ -72,8 +72,14 @@
     </form>
     <p id="lender-message" class="message" role="status"></p>
     <section id="dashboard" hidden aria-labelledby="loans-title">
-      <div class="section-head"><h2 id="loans-title">Reservations</h2><button class="button secondary" id="refresh" type="button">Refresh</button></div>
-      <div id="loans"></div>
+      <div class="section-head dashboard-toolbar">
+        <h2 id="loans-title">Reservations</h2>
+        <div class="dashboard-controls">
+          <label>Filter by equipment<select id="equipment-filter"><option value="">All equipment</option></select></label>
+          <button class="button secondary" id="refresh" type="button">Refresh</button>
+        </div>
+      </div>
+      <div id="loans" aria-live="polite"></div>
     </section>
   </template>
 </body>

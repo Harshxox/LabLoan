@@ -11,7 +11,7 @@ npm.cmd start
 ```
 
 1. Open <http://127.0.0.1:8766>. Choose a pickup and return window, check availability, and reserve an item. Copy its ten-character pickup code.
-2. Open <http://127.0.0.1:8766/lender>. Use the local code `local-dev`. Enter the pickup code on the reservation and select **Record pickup**, then **Record return**. Pickup opens 15 minutes before the reservation starts.
+2. Open <http://127.0.0.1:8766/lender>. Use the local code `local-dev`. Pickup opens 15 minutes before the reservation starts. In **Ready for pickup**, enter the pickup code and select **Record pickup**. Then select **Record return** under **Checked out**. Returned, cancelled, and missed reservations appear in **History**. Use **Filter by equipment** to narrow any queue.
 3. To test a conflict, load the same item and window in two separate tabs before confirming either. One reservation succeeds. The other gets an availability error. An adjacent window can be booked. An overdue checkout blocks new reservations for that item until it is returned.
 
 Local startup uses SQLite and five items marked Sample. Run the automated API tests with `npm.cmd test`. These tests use a separate in-memory database.
@@ -32,14 +32,6 @@ Local startup uses SQLite and five items marked Sample. Run the automated API te
 | `GET /api/lender` | Private lender queue. Requires `Authorization: Bearer <LENDER_KEY>`. |
 | `POST /api/lender/reservations/:id/pickup` | Private action. Send `{ "code": "…" }`. |
 | `POST /api/lender/reservations/:id/return` or `/cancel` | Private action. Send an empty JSON object. |
-
-## Shelled AI Power-Up
-
-Create a Shelled-built change in LabLoan and save the actual share link, commit, or session screenshot. A focused task with several real states:
-
-> Extend the private LabLoan lender dashboard with a handoff queue. Sort equipment that can be picked up now ahead of future loans, show overdue equipment first in a separate return queue, and preserve the authenticated pickup-code, cancellation, and return actions. Add a filter by item and an empty state for each queue. Use the real reservation API and show the transitions from reserved to picked up to returned in a preview.
-
-Record what you asked for, where the tool helped, and what you had to correct for the three private feedback fields.
 
 ## Run the Fetch.ai agent
 

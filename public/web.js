@@ -1,3 +1,5 @@
+import { lenderQueues, loanStatus } from './lender-queues.js';
+
 const byId = (id) => document.getElementById(id);
 const format = new Intl.DateTimeFormat(undefined, {
   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
@@ -146,9 +148,18 @@ function node(tag, value, className) {
 
 function lenderView() {
   let key;
-  let refreshing = false;
+  let loadVersion = 0;
+  let reservations = [];
+  let names = new Map();
   const login = byId('lender-login');
   const dashboard = byId('dashboard');
+  const filter = byId('equipment-filter');
+  const queues = {
+    pickup: ['Ready for pickup', 'No reservations are ready for pickup.'],
+    upcoming: ['Upcoming', 'No upcoming reservations.'],
+    checkedOut: ['Checked out', 'No equipment is checked out.'],
+    history: ['History', 'No completed, cancelled, or missed reservations.'],
+  };
 
   async function update(id, action, body, button) {
     button.disabled = true;
@@ -170,18 +181,15 @@ function lenderView() {
     return button;
   }
 
-  function drawLoan(loan, itemName) {
-    const now = Date.now();
-    const current = loan.status === 'checked_out' && loan.end <= now ? 'overdue'
-      : loan.status === 'reserved' && loan.end <= now ? 'missed' : loan.status;
+  function drawLoan(loan, itemName, current, showPickup) {
     const card = node('article', '', 'loan panel');
     const details = node('div', '', 'loan-details');
-    details.append(node('h3', itemName), node('p', loan.borrower), node('p', timeRange(loan.start, loan.end), 'muted'));
+    details.append(node('h4', itemName), node('p', loan.borrower), node('p', timeRange(loan.start, loan.end), 'muted'));
     if (loan.returnedAt) details.append(node('p', `Returned ${format.format(loan.returnedAt)}`, 'muted'));
     const controls = node('div', '', 'loan-actions');
     controls.append(node('span', statuses[current], `status ${current}`));
     if (current === 'reserved') {
-      if (now >= loan.start - 900_000) {
+      if (showPickup) {
         const form = node('form', '', 'pickup-form');
         const label = node('label', 'Pickup code');
         const input = node('input');
@@ -205,24 +213,50 @@ function lenderView() {
     return card;
   }
 
+  function drawQueues() {
+    const now = Date.now();
+    const groups = lenderQueues(reservations, now, filter.value);
+    const sections = Object.entries(queues).map(([id, [label, empty]]) => {
+      const section = node('section', '', 'loan-queue');
+      const heading = node('h3', `${label} (${groups[id].length})`);
+      heading.id = `queue-${id}`;
+      section.setAttribute('aria-labelledby', heading.id);
+      section.append(heading);
+      if (groups[id].length) {
+        section.append(...groups[id].map((loan) =>
+          drawLoan(loan, names.get(loan.itemId), loanStatus(loan, now), id === 'pickup')));
+      } else {
+        section.append(node('p', empty, 'panel muted empty-queue'));
+      }
+      return section;
+    });
+    byId('loans').replaceChildren(...sections);
+  }
+
   async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
+    const version = ++loadVersion;
     byId('refresh').disabled = true;
     text('lender-message', '');
     try {
-      const { reservations, items } = await api('/lender', { key });
-      const names = new Map(items.map((item) => [item.id, item.name]));
-      const loans = reservations.map((loan) => drawLoan(loan, names.get(loan.itemId) ?? loan.itemId));
-      byId('loans').replaceChildren(...(loans.length ? loans : [node('p', 'No reservations yet.', 'panel muted')]));
+      const result = await api('/lender', { key });
+      if (version !== loadVersion) return;
+      reservations = result.reservations;
+      names = new Map(result.items.map((item) => [item.id, item.name]));
+      for (const { itemId } of reservations) {
+        if (!names.has(itemId)) names.set(itemId, itemId);
+      }
+      const selected = filter.value;
+      const entries = [...names].sort((first, second) => first[1].localeCompare(second[1]));
+      filter.replaceChildren(new Option('All equipment', ''), ...entries.map(([id, name]) => new Option(name, id)));
+      filter.value = names.has(selected) ? selected : '';
+      drawQueues();
       dashboard.hidden = false;
       login.hidden = true;
       login.reset();
     } catch (error) {
-      displayError('lender-message', error);
+      if (version === loadVersion) displayError('lender-message', error);
     } finally {
-      refreshing = false;
-      byId('refresh').disabled = false;
+      if (version === loadVersion) byId('refresh').disabled = false;
     }
   }
 
@@ -232,6 +266,7 @@ function lenderView() {
     refresh();
   });
   byId('refresh').addEventListener('click', refresh);
+  filter.addEventListener('change', drawQueues);
 }
 
 const lender = location.pathname === '/lender';

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { lenderQueues, loanStatus } from './public/lender-queues.js';
 
 const key = 'lender-test-code';
 const minute = 60_000;
@@ -75,6 +76,7 @@ test('concurrent overlapping bookings have one winner, safe retries and adjacent
   const dashboardRow = dashboard.body.reservations.find(({ id }) => id === reservation.id);
   assert.equal(dashboardRow.borrower, tries[i].borrower);
   assert.equal(dashboardRow.pickupCode, undefined);
+  assert.equal((await fetch(`${origin}/lender-queues.js`)).status, 200);
 });
 
 test('lender verifies the pickup code, tracks handoff and return, and rejects invalid transitions', async () => {
@@ -88,12 +90,33 @@ test('lender verifies the pickup code, tracks handoff and return, and rejects in
   assert.equal((await call(`/lender/reservations/${id}/pickup`, { code: pickupCode })).status, 401);
   const pickedUp = await action(id, 'pickup', { code: pickupCode });
   assert.equal(pickedUp.body.reservation.status, 'checked_out');
+  assert.deepEqual(lenderQueues([pickedUp.body.reservation], Date.now()).checkedOut.map((loan) => loan.id), [id]);
   assert.equal(typeof pickedUp.body.reservation.pickedUpAt, 'number');
   assert.equal((await action(id, 'cancel')).body.code, 'wrong_state');
-  assert.equal((await action(id, 'return')).body.reservation.status, 'returned');
+  const returned = (await action(id, 'return')).body.reservation;
+  assert.equal(returned.status, 'returned');
+  assert.deepEqual(lenderQueues([returned], Date.now()).history.map((loan) => loan.id), [id]);
   assert.equal((await action(id, 'return')).body.reservation.status, 'returned');
   assert.equal((await action(id, 'pickup', { code: pickupCode })).body.code, 'wrong_state');
   assert.equal((await call('/reservations', attempt(item, start, end))).status, 200);
+});
+
+test('lender queues honor the pickup boundary, the equipment filter and overdue priority', () => {
+  const now = 100 * minute;
+  const ready = { id: 'ready', status: 'reserved', itemId: 'tool-a', start: now + 15 * minute, end: now + 60 * minute };
+  const upcoming = { ...ready, id: 'upcoming', start: ready.start + 1 };
+  const missed = { ...ready, id: 'missed', start: now - minute, end: now };
+  const overdue = { ...missed, id: 'overdue', status: 'checked_out' };
+  const active = { ...ready, id: 'active', status: 'checked_out', itemId: 'tool-b' };
+  const loans = [upcoming, active, missed, ready, overdue];
+  assert.equal(loanStatus(overdue, now), 'overdue');
+  assert.equal(loanStatus(missed, now), 'missed');
+  assert.deepEqual(lenderQueues(loans, now), {
+    pickup: [ready], upcoming: [upcoming], checkedOut: [overdue, active], history: [missed],
+  });
+  assert.deepEqual(lenderQueues(loans, now, 'tool-b'), {
+    pickup: [], upcoming: [], checkedOut: [active], history: [],
+  });
 });
 
 test('rejects an overlong reservation and early pickup', async () => {
