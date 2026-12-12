@@ -20,6 +20,7 @@ class LoanChatTests(unittest.IsolatedAsyncioTestCase):
             ["node", "server.mjs"], cwd=project, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, env={**os.environ, "NODE_ENV": "test", "RENDER": "", "PORT": "0", "HOST": "127.0.0.1",
                            "LABLOAN_DATA_FILE": ":memory:", "SUPABASE_URL": "", "SUPABASE_SECRET_KEY": "",
+                           "LABLOAN_SUPABASE_GATEWAY_URL": "", "LABLOAN_SUPABASE_GATEWAY_KEY": "",
                            "LENDER_KEY": "chat-test-key"},
         )
         cls.addClassCleanup(cls.stop_server)

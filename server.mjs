@@ -9,11 +9,14 @@ const hosted = env.RENDER === 'true' || env.NODE_ENV === 'production';
 const host = env.HOST || (hosted ? '0.0.0.0' : '127.0.0.1');
 const local = !hosted && ['127.0.0.1', '::1', 'localhost'].includes(host);
 const lenderKey = env.LENDER_KEY || (local ? 'local-dev' : '');
-if (!local && (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !lenderKey)) {
-  throw new Error('Set SUPABASE_URL, SUPABASE_SECRET_KEY, and LENDER_KEY before hosting LabLoan.');
+const hasSupabase = Boolean((env.SUPABASE_URL && env.SUPABASE_SECRET_KEY) ||
+  (env.LABLOAN_SUPABASE_GATEWAY_URL && env.LABLOAN_SUPABASE_GATEWAY_KEY));
+if (!local && (!hasSupabase || !lenderKey)) {
+  throw new Error('Configure a Supabase connection and LENDER_KEY before hosting LabLoan.');
 }
 const store = await createStore({
   url: env.SUPABASE_URL, secret: env.SUPABASE_SECRET_KEY,
+  gatewayUrl: env.LABLOAN_SUPABASE_GATEWAY_URL, gatewayKey: env.LABLOAN_SUPABASE_GATEWAY_KEY,
   filename: env.LABLOAN_DATA_FILE || fileURLToPath(new URL('./.data/labloan.sqlite', import.meta.url)),
 });
 
@@ -119,7 +122,7 @@ async function routes(req, res) {
     res.end(method === 'HEAD' ? undefined : asset.bytes);
     return;
   }
-  if (method === 'GET' && path === '/healthz') return json(res, 200, { ok: true });
+  if (method === 'GET' && path === '/healthz') return json(res, 200, { ok: true, storage: hasSupabase ? 'supabase' : 'sqlite' });
   if (method === 'GET' && path === '/api/inventory') {
     const { start, end } = windowFrom(Number(url.searchParams.get('start')), Number(url.searchParams.get('end')));
     if (!url.searchParams.has('start') || start < Date.now()) throw new ApiError(400, 'Choose a future start time.');

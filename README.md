@@ -23,6 +23,12 @@ Local startup uses SQLite and five items marked Sample. Run the automated API te
 3. For the hosted web app, push the contents of this directory to GitHub. In Render, select **New → Blueprint** and point it at that repository. The included blueprint selects a Free web service. Set the two Supabase values and get the generated `LENDER_KEY` from the Render environment page. [Render Free documentation](https://render.com/docs/free)
 4. Add confirmed pilot equipment to `labloan_items` in Supabase. Set `is_demo` to `false` for real items. Use a separate row per physical item. Sample and real reservations belong to different item IDs.
 
+### Optional LabLoan Edge Function connection
+
+The Node server can use the LabLoan Edge Function with a separate app credential. It can call the inventory, reservation, lender list, and handoff operations. For this mode, set `LABLOAN_SUPABASE_GATEWAY_URL` and `LABLOAN_SUPABASE_GATEWAY_KEY`, and leave the direct Supabase variables unset. In a manual Render deployment, set the gateway pair, `LENDER_KEY`, and `NODE_ENV=production`. The git repository contains the gateway source; the runtime's gateway key stays in private settings.
+
+To deploy this gateway to another project, apply the SQL migration, generate the app key with `secrets.token_urlsafe(32)`, set its lowercase SHA-256 digest as the Edge Function secret `LABLOAN_GATEWAY_KEY_HASH`, and deploy `supabase/functions/labloan-gateway/index.ts`. Set JWT verification off for this particular function because it authenticates requests with the dedicated bearer key. Set the generated app key only on the Node server. [Supabase Edge Function authentication](https://supabase.com/docs/guides/functions/auth)
+
 ### Web API for the next phase
 
 | Method and path | Purpose |

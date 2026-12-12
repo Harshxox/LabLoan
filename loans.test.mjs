@@ -14,7 +14,8 @@ let server;
 before(async () => {
   server = spawn(process.execPath, [fileURLToPath(new URL('server.mjs', import.meta.url))], {
     env: { ...process.env, NODE_ENV: 'test', RENDER: '', HOST: '127.0.0.1', PORT: '0',
-      SUPABASE_URL: '', SUPABASE_SECRET_KEY: '', LABLOAN_DATA_FILE: ':memory:', LENDER_KEY: key },
+      SUPABASE_URL: '', SUPABASE_SECRET_KEY: '', LABLOAN_SUPABASE_GATEWAY_URL: '',
+      LABLOAN_SUPABASE_GATEWAY_KEY: '', LABLOAN_DATA_FILE: ':memory:', LENDER_KEY: key },
   });
   let stderr = '';
   server.stderr.on('data', (chunk) => { stderr += chunk; });

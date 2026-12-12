@@ -1,5 +1,6 @@
 """Verify and save LabLoan's Supabase settings from a local terminal."""
 
+import argparse
 from getpass import getpass
 import json
 import os
@@ -14,6 +15,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 PROJECT_URL = re.compile(r"https://[a-z0-9-]+\.supabase\.co/?")
 SECRET_KEY = re.compile(r"sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+")
 CONFIG_LINE = re.compile(r"\s*(?:export\s+)?(?:SUPABASE_URL|SUPABASE_SECRET_KEY)\s*=")
+SETUP_URL = re.compile(r"^\s*(?:export\s+)?LABLOAN_SUPABASE_PROJECT_URL\s*=\s*([^\r\n#]+)", re.MULTILINE)
+GATEWAY_SETTING = re.compile(r"^\s*(?:export\s+)?LABLOAN_SUPABASE_GATEWAY_(?:URL|KEY)\s*=\s*[^\s#]", re.MULTILINE)
 
 
 class DirectConnection(HTTPRedirectHandler):
@@ -66,11 +69,23 @@ def save_settings(path: Path, url: str, secret: str) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", help="Supabase Project URL from the Connect dialog")
+    args = parser.parse_args()
     if not sys.stdin.isatty() or not sys.stderr.isatty():
         print("Run this script in your own terminal so the key can be entered invisibly.", file=sys.stderr)
         return 1
     try:
-        url = input("Supabase Project URL: ").strip()
+        config_path = Path(__file__).resolve().with_name(".env")
+        saved_config = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
+        if GATEWAY_SETTING.search(saved_config):
+            raise ValueError("The LabLoan gateway is configured. Remove its two environment settings before switching to a direct connection.")
+        saved = SETUP_URL.search(saved_config)
+        default_url = (saved[1].strip().strip("'\"") if saved else "")
+        if not PROJECT_URL.fullmatch(default_url):
+            default_url = ""
+        prompt = f"Supabase Project URL [{default_url}]: " if default_url else "Supabase Project URL: "
+        url = args.url or input(prompt).strip() or default_url
         if not PROJECT_URL.fullmatch(url):
             raise ValueError("Use the HTTPS Project URL from the Supabase Connect dialog.")
         url = url.rstrip("/")
@@ -78,7 +93,7 @@ def main() -> int:
         if not SECRET_KEY.fullmatch(secret):
             raise ValueError("Enter the server-side secret key or legacy service_role key.")
         verify(url, secret)
-        save_settings(Path(__file__).resolve().with_name(".env"), url, secret)
+        save_settings(config_path, url, secret)
     except (ValueError, OSError) as error:
         print(str(error), file=sys.stderr)
         return 1

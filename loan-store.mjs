@@ -4,9 +4,14 @@ import { dirname } from 'node:path';
 const HOUR = 3_600_000;
 const EARLY_PICKUP = 900_000;
 
-export async function createStore({ url, secret, filename }) {
+export async function createStore({ url, secret, gatewayUrl, gatewayKey, filename }) {
   if (Boolean(url) !== Boolean(secret)) throw new Error('Supply both Supabase settings.');
-  return url ? supabaseStore(url, secret) : sqliteStore(filename);
+  if (Boolean(gatewayUrl) !== Boolean(gatewayKey)) throw new Error('Supply both LabLoan gateway settings.');
+  if (url && gatewayUrl) throw new Error('Choose either direct Supabase or the LabLoan gateway.');
+  if (gatewayUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/labloan-gateway$/.test(gatewayUrl)) {
+    throw new Error('Set the HTTPS URL of the LabLoan Supabase Edge Function.');
+  }
+  return url || gatewayUrl ? supabaseStore({ url, secret, gatewayUrl, gatewayKey }) : sqliteStore(filename);
 }
 
 async function sqliteStore(filename) {
@@ -113,22 +118,23 @@ async function sqliteStore(filename) {
   };
 }
 
-function supabaseStore(url, secret) {
-  const base = new URL('/rest/v1/', url);
+function supabaseStore({ url, secret, gatewayUrl, gatewayKey }) {
+  const base = url ? new URL('/rest/v1/', url) : null;
   async function request(path, body) {
-    const headers = { apikey: secret };
-    if (secret.startsWith('eyJ')) headers.Authorization = `Bearer ${secret}`;
-    if (body) headers['Content-Type'] = 'application/json';
-    const response = await fetch(new URL(path, base), {
-      method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(8000),
+    const headers = gatewayUrl ? { Authorization: `Bearer ${gatewayKey}` } : { apikey: secret };
+    if (secret?.startsWith('eyJ')) headers.Authorization = `Bearer ${secret}`;
+    const payload = gatewayUrl ? { path, body } : body;
+    if (payload) headers['Content-Type'] = 'application/json';
+    const response = await fetch(gatewayUrl || new URL(path, base), {
+      method: payload ? 'POST' : 'GET', headers, body: payload && JSON.stringify(payload),
+      signal: AbortSignal.timeout(9000), redirect: 'error',
     });
     if (!response.ok) throw new Error(`Supabase request failed (${response.status}).`);
     return await response.json();
   }
   return {
     inventory: (start, end) => request('rpc/labloan_inventory', { p_start: start, p_end: end }),
-    dashboard: () => request('labloan_reservations?order=starts_at.desc&limit=100'),
+    dashboard: () => request('labloan_reservations?select=id,item_id,borrower,starts_at,ends_at,status,picked_up_at,returned_at&order=starts_at.desc&limit=100'),
     reserve: ({ id, requestId, itemId, borrower, start, end, pickupCode }) => request('rpc/labloan_reserve', {
       p_id: id, p_request_id: requestId, p_item_id: itemId, p_borrower: borrower,
       p_start: start, p_end: end, p_pickup_code: pickupCode,
