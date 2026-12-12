@@ -19,7 +19,7 @@ Local startup uses SQLite and five items marked Sample. Run the automated API te
 ## Use Supabase and Render
 
 1. Run `supabase/001_labloan.sql` in your Supabase SQL Editor. It creates the inventory and reservation tables, seeds five sample items, and prevents overlapping reservations at the database level.
-2. Add `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and a long random `LENDER_KEY` to your private `.env` for local Supabase testing. The server requires these on a public host. Keep them out of GitHub and client JavaScript.
+2. For local Supabase testing, run `python configure_supabase.py` from your own terminal. It prompts for the project URL and server-only secret key, tests the inventory endpoint, and saves the settings in your private `.env`. Restart the app afterward. For hosting, set `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and a long random `LENDER_KEY` in the hosting provider's environment settings. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 3. For the hosted web app, push the contents of this directory to GitHub. In Render, select **New → Blueprint** and point it at that repository. The included blueprint selects a Free web service. Set the two Supabase values and get the generated `LENDER_KEY` from the Render environment page. [Render Free documentation](https://render.com/docs/free)
 4. Add confirmed pilot equipment to `labloan_items` in Supabase. Set `is_demo` to `false` for real items. Use a separate row per physical item. Sample and real reservations belong to different item IDs.
 
