@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef2f6">
+  <title>LabLoan</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/web.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="frame topbar">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true">L</span>LabLoan</a>
+      <nav aria-label="Main navigation">
+        <a href="/" id="borrow-nav">Borrow equipment</a>
+        <a href="/lender" id="lender-nav">Lender dashboard</a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame" id="main"></main>
+  <template id="borrow-view">
+    <section class="intro">
+      <h1>Find equipment.<br>Reserve a time.</h1>
+      <p>Check what’s available for your next project and collect it with a pickup code.</p>
+    </section>
+    <div class="borrow-layout">
+      <section aria-labelledby="stock-title">
+        <div class="section-head"><h2 id="stock-title">Equipment</h2><span id="stock-count" aria-live="polite"></span></div>
+        <p id="stock-error" class="message" role="status"></p>
+        <div class="item-grid" id="items"></div>
+      </section>
+      <aside class="panel reservation-panel" aria-labelledby="reserve-title">
+        <h2 id="reserve-title">Choose a time</h2>
+        <p id="time-zone" class="muted"></p>
+        <form id="check-window">
+          <label>Pickup time<input name="start" type="datetime-local" required></label>
+          <label>Return by<input name="end" type="datetime-local" required></label>
+          <button class="button" type="submit">Check availability</button>
+        </form>
+        <form id="reserve" class="reserve-form" hidden>
+          <h3 id="selected-item"></h3>
+          <p id="selected-window" class="muted"></p>
+          <label>Your name<input name="borrower" autocomplete="name" maxlength="80" required></label>
+          <button class="button" type="submit">Confirm reservation</button>
+        </form>
+        <p id="reserve-error" class="message" role="status"></p>
+        <section id="confirmation" class="confirmation" hidden aria-live="polite">
+          <h3 id="confirmation-title"></h3><p id="confirmation-details"></p>
+          <p class="pickup-code" id="pickup-code"></p>
+          <p class="muted" id="pickup-note"></p>
+        </section>
+      </aside>
+    </div>
+  </template>
+  <template id="equipment-card">
+    <article class="panel equipment-card">
+      <div class="card-top"><span class="category"></span><span class="availability"></span></div>
+      <h3></h3>
+      <p class="location"></p><p class="limit"></p>
+      <button class="button secondary" type="button">Select item</button>
+    </article>
+  </template>
+  <template id="lender-view">
+    <section class="intro lender-intro">
+      <h1>Lender dashboard</h1>
+      <p>Verify pickup codes and track when equipment comes back.</p>
+    </section>
+    <form id="lender-login" class="panel lender-login">
+      <label>Lender access code<input name="key" type="password" maxlength="256" required></label>
+      <button class="button" type="submit">Open dashboard</button>
+    </form>
+    <p id="lender-message" class="message" role="status"></p>
+    <section id="dashboard" hidden aria-labelledby="loans-title">
+      <div class="section-head"><h2 id="loans-title">Reservations</h2><button class="button secondary" id="refresh" type="button">Refresh</button></div>
+      <div id="loans"></div>
+    </section>
+  </template>
+</body>
+</html>
