@@ -3,28 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eef2f6">
-  <title>LabLoan</title>
-  <link rel="stylesheet" href="/styles.css">
+  <meta name="theme-color" content="#0b1728">
+  <meta name="description" content="Find and reserve shared campus equipment for your next project with LabLoan.">
+  <title>LabLoan · Campus equipment lending</title>
+  <link rel="stylesheet" href="/styles.css?v=workshop">
   <script type="module" src="/web.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="header">
     <div class="frame topbar">
-      <a class="brand" href="/"><span class="mark" aria-hidden="true">L</span>LabLoan</a>
+      <a class="brand" href="/" aria-label="LabLoan home"><span class="mark" aria-hidden="true"></span>LabLoan</a>
       <nav aria-label="Main navigation">
-        <a href="/" id="borrow-nav">Borrow equipment</a>
+        <a href="/#equipment" id="borrow-nav">Equipment</a>
         <a href="/lender" id="lender-nav">Lender dashboard</a>
       </nav>
     </div>
   </header>
-  <main class="frame" id="main"></main>
+  <main class="frame" id="main" tabindex="-1"></main>
   <template id="borrow-view">
-    <section class="intro">
-      <h1>Find equipment.<br>Reserve a time.</h1>
-      <p>Check what’s available for your next project and collect it with a pickup code.</p>
+    <section class="intro hero" aria-labelledby="borrow-title">
+      <div class="hero-copy">
+        <span class="overline">Campus equipment lending</span>
+        <h1 id="borrow-title">Borrow the tools <em>for your next build.</em></h1>
+        <p>Find available lab equipment, reserve a time, and collect it with a pickup code.</p>
+        <div class="hero-actions">
+          <a class="button" href="#equipment">Browse equipment <span aria-hidden="true">↓</span></a>
+          <a class="button secondary" href="https://agentverse.ai/agents/details/agent1qwhx8x0e07dce0jsgl8d8kywut4aj0l03u9kq974kghctsfsw807vhfrf5r/profile" target="_blank" rel="noopener noreferrer">Fetch.ai booking agent <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <figure class="hero-image">
+        <img src="/workbench.jpg" width="1448" height="1086" alt="A digital multimeter, an electronics board, and test leads on a workshop bench" fetchpriority="high">
+      </figure>
     </section>
-    <div class="borrow-layout">
+    <div class="borrow-layout" id="equipment">
       <section aria-labelledby="stock-title">
         <div class="section-head"><h2 id="stock-title">Equipment</h2><span id="stock-count" aria-live="polite"></span></div>
         <p id="stock-error" class="message" role="status"></p>
@@ -62,12 +74,12 @@
     </article>
   </template>
   <template id="lender-view">
-    <section class="intro lender-intro">
-      <h1>Lender dashboard</h1>
+    <section class="intro lender-intro" aria-labelledby="lender-title">
+      <h1 id="lender-title">Lender dashboard</h1>
       <p>Verify pickup codes and track when equipment comes back.</p>
     </section>
     <form id="lender-login" class="panel lender-login">
-      <label>Lender access code<input name="key" type="password" maxlength="256" required></label>
+      <label>Lender access code<input name="key" type="password" autocomplete="current-password" maxlength="256" required></label>
       <button class="button" type="submit">Open dashboard</button>
     </form>
     <p id="lender-message" class="message" role="status"></p>

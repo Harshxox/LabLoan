@@ -23,6 +23,10 @@ const store = await createStore({
 const assets = new Map(await Promise.all([
   ['/', 'index.html', 'text/html; charset=utf-8'],
   ['/styles.css', 'styles.css', 'text/css; charset=utf-8'],
+  ['/workbench.jpg', 'workbench.jpg', 'image/jpeg'],
+  ['/fonts/geist.woff2', 'fonts/geist.woff2', 'font/woff2'],
+  ['/fonts/instrument-serif.woff2', 'fonts/instrument-serif.woff2', 'font/woff2'],
+  ['/fonts/instrument-serif-italic.woff2', 'fonts/instrument-serif-italic.woff2', 'font/woff2'],
   ['/web.js', 'web.js', 'text/javascript; charset=utf-8'],
   ['/lender-queues.js', 'lender-queues.js', 'text/javascript; charset=utf-8'],
 ].map(async ([path, file, type]) => [path, { type, bytes: await readFile(new URL(`./public/${file}`, import.meta.url)) }])));
